@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matriz de Impacto · Casos de uso IA — IberCaja Comunicación y Marca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;450;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#15171C; --ink-soft:#5A5F6B; --line:#E4E1D8; --paper:#F8F7F3; --card:#FFFFFF;
+    --qw:#1F8A6D; --qw-bg:#E7F3EE;     /* Quick Win  */
+    --ae:#D8403A; --ae-bg:#FBE9E7;     /* Apuesta estrategica (Ibercaja coral) */
+    --im:#3F6FB0; --im-bg:#E9EFF7;     /* Incremental */
+    --rc:#B07A1E; --rc-bg:#F6EEDC;     /* Reconsiderar */
+    --focus:#15171C;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5}
+  .wrap{max-width:1180px;margin:0 auto;padding:34px 22px 70px}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--ae);font-weight:600;margin:0 0 10px}
+  h1{font-family:"Space Grotesk",sans-serif;font-weight:600;letter-spacing:-.02em;
+    font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0 0 12px}
+  .lede{max-width:760px;color:var(--ink-soft);font-size:15.5px;margin:0 0 26px}
+  .lede b{color:var(--ink);font-weight:600}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-family:"IBM Plex Mono",monospace;
+    font-size:12px;color:var(--ink-soft);margin-bottom:30px}
+  .meta span b{color:var(--ink);font-weight:600}
+
+  .controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px}
+  .controls .lab{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink-soft);margin-right:4px}
+  .chip{font-family:"IBM Plex Mono",monospace;font-size:12px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);padding:6px 11px;border-radius:999px;cursor:pointer;
+    transition:.15s;font-weight:500}
+  .chip:hover{border-color:var(--ink)}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  .board{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:14px 14px 8px;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .qlabel{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:13px;letter-spacing:.01em}
+  .qsub{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.04em;fill:var(--ink-soft)}
+  .axis-t{font-family:"IBM Plex Mono",monospace;font-size:10px;fill:var(--ink-soft);letter-spacing:.04em}
+  .axis-name{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:12.5px;fill:var(--ink)}
+  .grid{stroke:var(--line);stroke-width:1}
+  .divider{stroke:#C9C5BA;stroke-width:1.4;stroke-dasharray:5 4}
+  .dot{cursor:pointer;transition:opacity .15s, transform .12s}
+  .dot circle{stroke:#fff;stroke-width:1.4}
+  .dot text{font-family:"IBM Plex Mono",monospace;font-size:8.5px;font-weight:600;fill:#fff;
+    text-anchor:middle;dominant-baseline:central;pointer-events:none}
+  .dot.dim{opacity:.13}
+  .dot.hot circle{stroke:var(--ink);stroke-width:2}
+
+  .tip{position:absolute;pointer-events:none;z-index:5;background:var(--ink);color:#fff;
+    border-radius:9px;padding:10px 12px;max-width:255px;font-size:12.5px;line-height:1.4;
+    box-shadow:0 8px 26px rgba(0,0,0,.22);opacity:0;transform:translateY(4px);transition:.12s}
+  .tip.on{opacity:1;transform:translateY(0)}
+  .tip .tid{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.05em;opacity:.7}
+  .tip .tn{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:13.5px;margin:2px 0 6px}
+  .tip .trow{font-family:"IBM Plex Mono",monospace;font-size:10.5px;opacity:.85;margin-top:5px}
+  .tip .twhy{margin-top:7px;padding-top:7px;border-top:1px solid rgba(255,255,255,.18);opacity:.92}
+
+  .legend{display:flex;flex-wrap:wrap;gap:14px 20px;margin:18px 2px 0;
+    font-size:12.5px;color:var(--ink-soft)}
+  .legend .lg{display:flex;align-items:center;gap:7px}
+  .legend .sw{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+  .grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:34px}
+  @media(max-width:720px){.grid4{grid-template-columns:1fr}}
+  .qcard{border:1px solid var(--line);border-radius:12px;padding:16px 17px;background:var(--card)}
+  .qcard h3{font-family:"Space Grotesk",sans-serif;font-size:15px;margin:0 0 2px;display:flex;
+    align-items:center;gap:9px;letter-spacing:-.01em}
+  .qcard .tag{font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:600;color:#fff;
+    padding:2px 7px;border-radius:5px}
+  .qcard .pos{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-soft);margin:0 0 10px}
+  .qcard p.act{font-size:13px;color:var(--ink-soft);margin:0 0 12px}
+  .qcard p.act b{color:var(--ink);font-weight:600}
+  .cases{display:flex;flex-wrap:wrap;gap:6px}
+  .cs{font-family:"IBM Plex Mono",monospace;font-size:11px;border-radius:6px;padding:4px 7px;
+    border:1px solid var(--line);cursor:pointer;transition:.12s;background:var(--paper)}
+  .cs:hover{border-color:var(--ink)}
+  .cs b{font-weight:600}
+
+  .method{margin-top:40px;border-top:1px solid var(--line);padding-top:22px;
+    color:var(--ink-soft);font-size:13px;max-width:840px}
+  .method h4{font-family:"Space Grotesk",sans-serif;color:var(--ink);font-size:14px;margin:0 0 8px}
+  .method b{color:var(--ink);font-weight:600}
+  .foot{margin-top:30px;font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--ink-soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">IberCaja · Comunicación y Marca · Mapeo de casos de uso IA</p>
+  <h1>Matriz de impacto vs. esfuerzo</h1>
+  <p class="lede">Los <b>59 casos de uso</b> del catálogo, situados por <b>impacto en el negocio</b> (eje vertical) y <b>esfuerzo de implementación</b> (eje horizontal). El esfuerzo se deriva de la dependencia de IT y la categoría del catálogo; el impacto, del alcance, la frecuencia, la severidad del dolor y el valor estratégico recogidos en las fichas. Pasa el cursor por cada caso para ver el detalle; filtra por unidad arriba.</p>
+  <div class="meta">
+    <span><b>13</b> Quick Wins</span><span><b>6</b> Apuestas estratégicas</span>
+    <span><b>27</b> Mejoras incrementales</span><span><b>13</b> A reconsiderar</span>
+    <span><b>40/59</b> con dependencia IT baja</span>
+  </div>
+
+  <div class="controls" id="filters">
+    <span class="lab">Unidad</span>
+    <button class="chip" data-u="all" aria-pressed="true">Todas</button>
+  </div>
+
+  <div class="board" id="board">
+    <svg id="plot" viewBox="0 0 1000 620" role="img" aria-label="Matriz impacto-esfuerzo de 59 casos de uso"></svg>
+    <div class="tip" id="tip"></div>
+  </div>
+
+  <div class="legend">
+    <span class="lg"><i class="sw" style="background:var(--qw)"></i> Quick Win — alto impacto · bajo esfuerzo</span>
+    <span class="lg"><i class="sw" style="background:var(--ae)"></i> Apuesta estratégica — alto impacto · alto esfuerzo</span>
+    <span class="lg"><i class="sw" style="background:var(--im)"></i> Mejora incremental — impacto medio/bajo · bajo esfuerzo</span>
+    <span class="lg"><i class="sw" style="background:var(--rc)"></i> A reconsiderar — impacto medio/bajo · alto esfuerzo</span>
+  </div>
+
+  <div class="grid4" id="cards"></div>
+
+  <div class="method">
+    <h4>Cómo leer la matriz</h4>
+    <p><b>Esfuerzo (horizontal):</b> dependencia de IT del catálogo (Baja=1 · Media=2 · Alta=3), ajustada por categoría (Plug&Play, Workflow, Proyecto). Cuanto más a la derecha, más integración, datos o desarrollo requiere.</p>
+    <p><b>Impacto (vertical):</b> valoración combinada de alcance/transversalidad, frecuencia y volumen, severidad del dolor que resuelve (cuello de botella, riesgo operacional, riesgo de marca o compliance) y valor estratégico. Es la dimensión con criterio experto sobre las fichas; el esfuerzo es objetivo del catálogo.</p>
+    <p><b>Líneas de corte:</b> separan impacto alto de medio/bajo y esfuerzo bajo de medio/alto, definiendo los cuatro cuadrantes de priorización.</p>
+    <p style="margin-top:10px"><b>Nota de marca:</b> <b>Brand Guardian (45)</b> y <b>Compliance Guardian (46)</b> aparecen como Quick Wins de alto impacto y operan además como capa transversal: habilitan el resto de casos garantizando que el aumento de volumen no erosione la consistencia de marca ni el cumplimiento regulatorio.</p>
+  </div>
+  <p class="foot">Fuente: Fichas de caso de uso IberCaja + ListadoCasosDeUso_v0_2.xlsx · 59 casos · 5 unidades</p>
+</div>
+
+<script>
+const DATA = [{"id": 1, "unit": "Com. Corporativa", "name": "Curación del dossier de prensa diario automatizada/asistida", "cat": "Workflow", "ia": "IA core", "it": "Baja", "eff": 1.35, "imp": 3.0, "q": "QW", "why": "Salida diaria de prensa; gran sumidero de tiempo"}, {"id": 2, "unit": "Dirección", "name": "Chat with your DATA", "cat": "Proyecto Independiente", "ia": "IA core", "it": "Alta", "eff": 3.8, "imp": 3.0, "q": "AE", "why": "Analítica conversacional transversal (base estratégica)"}, {"id": 3, "unit": "Dirección", "name": "Personalización del dossier de prensa por áreas de interés", "cat": "Workflow", "ia": "IA core", "it": "Baja", "eff": 1.35, "imp": 2.6, "q": "QW", "why": "Recurrente; multi-audiencia interna"}, {"id": 4, "unit": "Dirección", "name": "Traducir info técnica a lenguaje sencillo", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.2, "q": "IM", "why": "Productividad recurrente en redacción"}, {"id": 5, "unit": "Dirección", "name": "Verificación automática de cláusulas legales y autocontrol/regulación", "cat": "Workflow", "ia": "IA core", "it": "Media", "eff": 2.35, "imp": 2.6, "q": "AE", "why": "Reduce riesgo legal/regulatorio"}, {"id": 6, "unit": "Dirección", "name": "Revisión automática de comunicaciones publicadas (inconsistencias)", "cat": "Workflow", "ia": "IA core", "it": "Media", "eff": 2.35, "imp": 2.2, "q": "RC", "why": "QA de consistencia de marca"}, {"id": 7, "unit": "Dirección", "name": "Ideación de temáticas de interés para medios", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.1, "q": "IM", "why": "Generación recurrente de ángulos para medios"}, {"id": 8, "unit": "Dirección", "name": "Personalización de newsletters a clientes", "cat": "Workflow", "ia": "IA core", "it": "Baja", "eff": 1.35, "imp": 2.1, "q": "IM", "why": "Contenido recurrente segmentado"}, {"id": 9, "unit": "Dirección", "name": "Personalización de podcast a cliente", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 1.6, "q": "IM", "why": "Caso de nicho, baja frecuencia"}, {"id": 10, "unit": "Dirección", "name": "Redacción de discursos y comunicaciones institucionales", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.2, "q": "IM", "why": "Discursos para portavoces (alto valor reputacional)"}, {"id": 11, "unit": "Dirección", "name": "SEO/GEO", "cat": "Proyecto Independiente", "ia": "IA opcional", "it": "Alta", "eff": 3.8, "imp": 2.6, "q": "AE", "why": "Posicionamiento digital estratégico (SEO/GEO)"}, {"id": 12, "unit": "Dirección", "name": "Preparación de material para eventos (assets + discursos)", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.1, "q": "IM", "why": "Apoyo recurrente a eventos"}, {"id": 13, "unit": "Dirección", "name": "SOMOS: redacción de artículos desde comunicaciones de empleados", "cat": "Workflow", "ia": "IA core", "it": "Media", "eff": 2.35, "imp": 1.9, "q": "RC", "why": "Contenido interno (SOMOS)"}, {"id": 14, "unit": "Dirección", "name": "Dosieres de información (cuali/cuanti) con datos macro e internos", "cat": "Workflow", "ia": "IA core", "it": "Baja", "eff": 1.35, "imp": 2.7, "q": "QW", "why": "Dosieres ejecutivos para dirección"}, {"id": 15, "unit": "Com. Corporativa", "name": "Automatización/maquetación de reporting (semanal/mensual/trimestral)", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 3.0, "q": "QW", "why": "Reporting recurrente multi-periodicidad (dolor manual)"}, {"id": 16, "unit": "Com. Corporativa", "name": "Volcado/transformación de datos de Onclusive a PPT/Excel", "cat": "Plug&Play", "ia": "IA opcional", "it": "Baja", "eff": 1.0, "imp": 2.3, "q": "IM", "why": "Elimina copiar/pegar de Onclusive"}, {"id": 17, "unit": "Com. Corporativa", "name": "Análisis de métricas de contenidos internos (Somos)", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 1.9, "q": "IM", "why": "Analítica de contenido interno"}, {"id": 18, "unit": "Com. Corporativa", "name": "Adaptación de un contenido base a múltiples formatos/canales", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.4, "q": "QW", "why": "Alta reutilización multi-canal"}, {"id": 19, "unit": "Com. Corporativa", "name": "Detección de tendencias para planificación de contenidos", "cat": "Plug&Play", "ia": "IA core", "it": "Media", "eff": 2.0, "imp": 2.1, "q": "RC", "why": "Planificación proactiva de contenidos"}, {"id": 20, "unit": "Com. Corporativa", "name": "Síntesis y análisis de sentimiento de la conversación sobre la marca", "cat": "Workflow", "ia": "IA core", "it": "Baja", "eff": 1.35, "imp": 2.3, "q": "IM", "why": "Monitorización de reputación"}, {"id": 21, "unit": "Com. Corporativa", "name": "Sugerencias de contenidos externos para embajadores de LinkedIn", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 1.9, "q": "IM", "why": "Apoyo de nicho a embajadores"}, {"id": 22, "unit": "Com. Corporativa", "name": "Generación de imágenes/visuales conceptuales alineados con marca", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.0, "q": "IM", "why": "Productividad creativa"}, {"id": 23, "unit": "Com. Corporativa", "name": "Generación de Notas de Prensa", "cat": "Workflow", "ia": "IA core", "it": "Baja", "eff": 1.35, "imp": 2.3, "q": "IM", "why": "Notas de prensa, salida core recurrente"}, {"id": 24, "unit": "Com. Corporativa", "name": "Adaptar guiones de vídeo largos a formatos cortos RRSS", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.0, "q": "IM", "why": "Adaptación de contenido a RRSS"}, {"id": 25, "unit": "Com. Corporativa", "name": "Crear templates por temáticas (tipo de guion por tema/canal)", "cat": "Plug&Play", "ia": "Mejor sin IA", "it": "Baja", "eff": 1.0, "imp": 1.9, "q": "IM", "why": "Habilitador (plantillas), one-off"}, {"id": 26, "unit": "Com. Corporativa", "name": "Medir menciones y sentimiento de marca en LLMs", "cat": "Workflow", "ia": "IA core", "it": "Baja", "eff": 1.35, "imp": 2.4, "q": "QW", "why": "Medición emergente en LLMs (GEO)"}, {"id": 27, "unit": "Eventos", "name": "Briefings/de-briefings + generador de escaletas por tipología", "cat": "Workflow", "ia": "IA core", "it": "Baja", "eff": 1.35, "imp": 2.1, "q": "IM", "why": "Preparación recurrente de eventos"}, {"id": 28, "unit": "Eventos", "name": "Mock-ups/KV para propuestas/briefings a agencias", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.0, "q": "IM", "why": "Apoyo creativo a briefings"}, {"id": 29, "unit": "Eventos", "name": "Informes por evento (sin picar a Excel)", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.3, "q": "IM", "why": "Reporting por evento (elimina Excel manual)"}, {"id": 30, "unit": "Eventos", "name": "Normalización/limpieza del calendario de eventos (SharePoint)", "cat": "Otro", "ia": "Mejor sin IA", "it": "Alta", "eff": 3.2, "imp": 2.3, "q": "RC", "why": "Reduce riesgo operacional; base de reporting"}, {"id": 31, "unit": "Eventos", "name": "Gestión automatizada de inscripciones/confirmaciones/comunicaciones con asistentes", "cat": "Otro", "ia": "Mejor sin IA", "it": "Alta", "eff": 3.2, "imp": 2.2, "q": "RC", "why": "Automatización operativa recurrente"}, {"id": 32, "unit": "Eventos", "name": "Optimización de seating y protocolo", "cat": "Otro", "ia": "IA opcional", "it": "Media", "eff": 2.2, "imp": 1.8, "q": "RC", "why": "Seating: nicho, ocasional"}, {"id": 33, "unit": "Eventos", "name": "Envío automatizado de correos personalizados (p.ej. seating)", "cat": "Otro", "ia": "Mejor sin IA", "it": "Alta", "eff": 3.2, "imp": 1.9, "q": "RC", "why": "Automatización de envíos"}, {"id": 34, "unit": "Eventos", "name": "Análisis de encuestas post-evento (Opinators)", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.0, "q": "IM", "why": "Insights post-evento"}, {"id": 35, "unit": "Eventos", "name": "Publicación/carga de eventos en la web de Explora", "cat": "Otro", "ia": "Mejor sin IA", "it": "Alta", "eff": 3.2, "imp": 1.7, "q": "RC", "why": "Carga web operativa, alcance estrecho"}, {"id": 36, "unit": "Eventos", "name": "Generación automática del Excel semanal de Explora", "cat": "Otro", "ia": "Mejor sin IA", "it": "Media", "eff": 2.2, "imp": 1.8, "q": "RC", "why": "Excel operativo semanal estrecho"}, {"id": 37, "unit": "Eventos", "name": "Apoyo tipo Copilot (correos/transcripciones/generación de contenido)", "cat": "Otro", "ia": "IA core", "it": "Media", "eff": 2.2, "imp": 2.2, "q": "RC", "why": "Productividad transversal (Copilot)"}, {"id": 38, "unit": "Eventos", "name": "Event Planner (planificación y seguimiento)", "cat": "Otro", "ia": "Mejor sin IA", "it": "Alta", "eff": 3.2, "imp": 2.6, "q": "AE", "why": "Gestión end-to-end de eventos (software)"}, {"id": 39, "unit": "Patrocinios", "name": "Reporting y análisis presupuestario automático", "cat": "Workflow", "ia": "IA opcional", "it": "Alta", "eff": 3.35, "imp": 2.8, "q": "AE", "why": "Reporting presupuestario (dolor transversal)"}, {"id": 40, "unit": "Patrocinios", "name": "Respuesta a solicitudes de patrocinio (clasificar/priorizar/redactar)", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.2, "q": "IM", "why": "Clasificación recurrente de solicitudes"}, {"id": 41, "unit": "Patrocinios", "name": "Presentaciones de decisión comparativas/argumentarios para dirección", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.8, "q": "QW", "why": "Soporte a decisión de dirección (estratégico)"}, {"id": 42, "unit": "Patrocinios", "name": "Coordinación de contenidos con social media", "cat": "Otro", "ia": "Mejor sin IA", "it": "Media", "eff": 2.2, "imp": 1.8, "q": "RC", "why": "Coordinación con social media"}, {"id": 43, "unit": "Marca/Comercial", "name": "Adaptaciones de formatos y tamaños de piezas", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.3, "q": "IM", "why": "Productividad de volumen"}, {"id": 44, "unit": "Marca/Comercial", "name": "Escalado de producción de piezas (700+/año)", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 3.0, "q": "QW", "why": "Cuello de botella de capacidad: 700+ piezas/año"}, {"id": 45, "unit": "Marca/Comercial", "name": "Brand Guardian (validación de tono/estilo/imagen y puntos de patrocinio)", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 3.0, "q": "QW", "why": "Agente transversal: consistencia de marca (no negociable)"}, {"id": 46, "unit": "Marca/Comercial", "name": "Compliance Guardian (Comité de publicidad)", "cat": "Workflow", "ia": "IA core", "it": "Baja", "eff": 1.35, "imp": 3.0, "q": "QW", "why": "700+ piezas, 80+ comités/año; riesgo regulatorio"}, {"id": 47, "unit": "Marca/Comercial", "name": "Retoque de imágenes", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 1.9, "q": "IM", "why": "Productividad de retoque, estrecho"}, {"id": 48, "unit": "Marca/Comercial", "name": "Reportes de medios y KPIs", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.7, "q": "QW", "why": "Reporting de medios/KPIs recurrente"}, {"id": 49, "unit": "Marca/Comercial", "name": "Generación de locuciones a través de voces sintéticas", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 1.7, "q": "IM", "why": "Locuciones de nicho"}, {"id": 50, "unit": "Marca/Comercial", "name": "Búsqueda y gestión de repositorios históricos + DAM", "cat": "Otro", "ia": "IA opcional", "it": "Alta", "eff": 3.2, "imp": 2.2, "q": "RC", "why": "Productividad + adopción DAM (desde 2008)"}, {"id": 51, "unit": "Marca/Comercial", "name": "Generador de Notas Legales (según producto/servicio)", "cat": "Plug&Play", "ia": "IA opcional", "it": "Baja", "eff": 1.0, "imp": 2.3, "q": "IM", "why": "Compliance por pieza"}, {"id": 52, "unit": "Marca/Comercial", "name": "Traducciones de piezas al catalán", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 1.7, "q": "IM", "why": "Traducción de nicho, ocasional"}, {"id": 53, "unit": "Marca/Comercial", "name": "Guiones de vídeo (incluida accesibilidad)", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.1, "q": "IM", "why": "Recurrente + accesibilidad"}, {"id": 54, "unit": "Marca/Comercial", "name": "Automatizar la actualización de contenidos desfasados (web, etc.)", "cat": "Workflow", "ia": "IA core", "it": "Media", "eff": 2.35, "imp": 2.0, "q": "RC", "why": "Mantenimiento de calidad web"}, {"id": 55, "unit": "Marca/Comercial", "name": "Proyecto Nueva Web Corporativa ", "cat": "Otro", "ia": "IA opcional", "it": "Alta", "eff": 3.2, "imp": 2.6, "q": "AE", "why": "Gobierno de la web corporativa (estratégico)"}, {"id": 56, "unit": "RR.II.", "name": "Priorización y filtrado inteligente de licitaciones", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.6, "q": "QW", "why": "Filtrado diario de licitaciones; enrutado"}, {"id": 57, "unit": "RR.II.", "name": "Investigación previa a eventos con generación de briefs", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.0, "q": "IM", "why": "Preparación de networking (RR.II.)"}, {"id": 58, "unit": "RR.II.", "name": "Versiones múltiples de una comunicación (correo formal vs WhatsApp breve)", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.0, "q": "IM", "why": "Productividad recurrente multi-canal"}, {"id": 59, "unit": "RR.II.", "name": "Síntesis diaria de actualidad política/económica/regulatoria", "cat": "Plug&Play", "ia": "IA core", "it": "Baja", "eff": 1.0, "imp": 2.7, "q": "QW", "why": "Brief diario para RR.II. (anticipación)"}];
+const QMETA = {
+  QW:{c:'--qw',bg:'--qw-bg',name:'Quick Wins',tag:'PRIORIDAD',pos:'Alto impacto · bajo esfuerzo',
+      act:'<b>Arrancar ya.</b> Pilotables en semanas, sobre todo los Plug&Play con IT baja. Aquí está el retorno más rápido.'},
+  AE:{c:'--ae',bg:'--ae-bg',name:'Apuestas estratégicas',tag:'ROADMAP',pos:'Alto impacto · alto esfuerzo',
+      act:'<b>Planificar con IT y datos.</b> Alto valor pero requieren proyecto (integración, gobierno del dato, software). Secuenciar tras los primeros Quick Wins.'},
+  IM:{c:'--im',bg:'--im-bg',name:'Mejoras incrementales',tag:'OPORTUNISTA',pos:'Impacto medio/bajo · bajo esfuerzo',
+      act:'<b>Activar de forma oportunista.</b> Baratos de implementar; sumar a los Quick Wins o agrupar por afinidad (creatividad, contenido, traducción).'},
+  RC:{c:'--rc',bg:'--rc-bg',name:'A reconsiderar',tag:'REVISAR',pos:'Impacto medio/bajo · alto esfuerzo',
+      act:'<b>Cuestionar el cómo.</b> Varios se resuelven mejor con automatización o software sin IA. Validar coste-beneficio antes de invertir.'}
+};
+
+// ---- scales
+const VB={w:1000,h:620}, M={l:92,r:30,t:44,b:74};
+const PW=VB.w-M.l-M.r, PH=VB.h-M.t-M.b;
+const xDom=[0.8,4.0], yDom=[1.4,3.12];
+const sx=v=>M.l+(v-xDom[0])/(xDom[1]-xDom[0])*PW;
+const sy=v=>M.t+PH-(v-yDom[0])/(yDom[1]-yDom[0])*PH;
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const jit=id=>((id*2654435761)%1000/1000-0.5); // deterministic [-.5,.5]
+
+const DIV_X=1.55, DIV_Y=2.36;
+const svg=document.getElementById('plot');
+const NS='http://www.w3.org/2000/svg';
+function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+
+// quadrant background tints
+const quads=[
+ {q:'IM',x0:xDom[0],x1:DIV_X,y0:yDom[0],y1:DIV_Y},
+ {q:'QW',x0:xDom[0],x1:DIV_X,y0:DIV_Y,y1:yDom[1]},
+ {q:'RC',x0:DIV_X,x1:xDom[1],y0:yDom[0],y1:DIV_Y},
+ {q:'AE',x0:DIV_X,x1:xDom[1],y0:DIV_Y,y1:yDom[1]},
+];
+quads.forEach(d=>{
+  svg.appendChild(el('rect',{x:sx(d.x0),y:sy(d.y1),width:sx(d.x1)-sx(d.x0),
+    height:sy(d.y0)-sy(d.y1),fill:cssv(QMETA[d.q].bg),opacity:.7}));
+});
+// quadrant titles
+const qtitles={
+ QW:{x:sx(1.05),y:sy(3.02),t:'QUICK WINS',s:'empezar ya'},
+ AE:{x:sx(3.95),y:sy(3.02),t:'APUESTAS ESTRATÉGICAS',s:'roadmap',an:'end'},
+ IM:{x:sx(1.05),y:sy(1.46),t:'MEJORAS INCREMENTALES',s:'oportunista'},
+ RC:{x:sx(3.95),y:sy(1.46),t:'A RECONSIDERAR',s:'revisar coste-beneficio',an:'end'},
+};
+for(const k in qtitles){const o=qtitles[k];
+  const a=o.an||'start';
+  const tt=el('text',{x:o.x,y:o.y,'text-anchor':a,class:'qlabel',fill:cssv(QMETA[k].c)});tt.textContent=o.t;svg.appendChild(tt);
+  const ss=el('text',{x:o.x,y:o.y+13,'text-anchor':a,class:'qsub'});ss.textContent=o.s;svg.appendChild(ss);
+}
+// dividers
+svg.appendChild(el('line',{x1:sx(DIV_X),y1:sy(yDom[0]),x2:sx(DIV_X),y2:sy(yDom[1]),class:'divider'}));
+svg.appendChild(el('line',{x1:sx(xDom[0]),y1:sy(DIV_Y),x2:sx(xDom[1]),y2:sy(DIV_Y),class:'divider'}));
+// frame
+svg.appendChild(el('rect',{x:M.l,y:M.t,width:PW,height:PH,fill:'none',stroke:cssv('--line'),'stroke-width':1}));
+
+// axis labels (qualitative)
+[['Bajo',1.0],['Medio',2.2],['Alto',3.4]].forEach(([t,v])=>{
+  const x=sx(v);const e=el('text',{x:x,y:M.t+PH+22,'text-anchor':'middle',class:'axis-t'});e.textContent=t.toUpperCase();svg.appendChild(e);
+});
+[['Bajo',1.7],['Medio',2.2],['Alto',2.85]].forEach(([t,v])=>{
+  const y=sy(v);const e=el('text',{x:M.l-14,y:y,'text-anchor':'end',class:'axis-t','dominant-baseline':'middle'});e.textContent=t.toUpperCase();svg.appendChild(e);
+});
+const ax=el('text',{x:M.l+PW/2,y:M.t+PH+50,'text-anchor':'middle',class:'axis-name'});
+ax.textContent='ESFUERZO DE IMPLEMENTACIÓN  →';svg.appendChild(ax);
+const ay=el('text',{x:0,y:0,'text-anchor':'middle',class:'axis-name',
+  transform:`translate(${M.l-58},${M.t+PH/2}) rotate(-90)`});
+ay.textContent='IMPACTO EN EL NEGOCIO  →';svg.appendChild(ay);
+
+// dots
+const tip=document.getElementById('tip'), board=document.getElementById('board');
+const dotEls={};
+DATA.forEach(d=>{
+  const gx=sx(d.eff + jit(d.id)*0.12);
+  const gy=sy(d.imp + jit(d.id+7)*0.05);
+  const g=el('g',{class:'dot','data-id':d.id,'data-u':d.unit});
+  g.appendChild(el('circle',{cx:gx,cy:gy,r:13.5,fill:cssv(QMETA[d.q].c)}));
+  const tx=el('text',{x:gx,y:gy});tx.textContent=d.id;g.appendChild(tx);
+  g.addEventListener('mouseenter',e=>showTip(d,gx,gy));
+  g.addEventListener('mousemove',e=>moveTip(e));
+  g.addEventListener('mouseleave',hideTip);
+  svg.appendChild(g);dotEls[d.id]=g;
+});
+function showTip(d,gx,gy){
+  document.querySelectorAll('.dot').forEach(x=>x.classList.remove('hot'));
+  dotEls[d.id].classList.add('hot');
+  tip.innerHTML=`<div class="tid">CASO ${d.id} · ${d.unit}</div>
+    <div class="tn">${d.name}</div>
+    <div class="trow">${d.cat} · ${d.ia} · IT ${d.it}</div>
+    <div class="trow">Impacto ${d.imp.toFixed(1)} / 3 · Esfuerzo ${d.eff.toFixed(1)} / 3.8</div>
+    <div class="twhy">${d.why}</div>`;
+  tip.classList.add('on');
+}
+function moveTip(e){
+  const b=board.getBoundingClientRect();
+  let x=e.clientX-b.left+14, y=e.clientY-b.top+14;
+  if(x+265>b.width)x=e.clientX-b.left-279;
+  tip.style.left=x+'px';tip.style.top=y+'px';
+}
+function hideTip(){tip.classList.remove('on');document.querySelectorAll('.dot').forEach(x=>x.classList.remove('hot'));}
+
+// unit filter
+const units=[...new Set(DATA.map(d=>d.unit))];
+const fwrap=document.getElementById('filters');
+units.forEach(u=>{
+  const b=document.createElement('button');b.className='chip';b.dataset.u=u;
+  b.setAttribute('aria-pressed','false');b.textContent=u;fwrap.appendChild(b);
+});
+fwrap.addEventListener('click',e=>{
+  const b=e.target.closest('.chip');if(!b)return;
+  fwrap.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true');
+  const u=b.dataset.u;
+  document.querySelectorAll('.dot').forEach(g=>{
+    g.classList.toggle('dim', !(u==='all'||g.dataset.u===u));
+  });
+});
+
+// quadrant cards
+const cards=document.getElementById('cards');
+['QW','AE','IM','RC'].forEach(q=>{
+  const m=QMETA[q];
+  const items=DATA.filter(d=>d.q===q).sort((a,b)=>b.imp-a.imp||a.eff-b.eff);
+  const card=document.createElement('div');card.className='qcard';
+  card.style.borderTop='3px solid '+cssv(m.c);
+  card.innerHTML=`<h3><span class="tag" style="background:${cssv(m.c)}">${m.tag}</span> ${m.name}
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-soft);font-weight:500">· ${items.length}</span></h3>
+    <p class="pos">${m.pos}</p><p class="act">${m.act}</p>
+    <div class="cases">${items.map(d=>`<span class="cs" data-id="${d.id}" style="border-color:${cssv(m.c)}55"><b>${d.id}</b> · ${d.name.length>30?d.name.slice(0,29)+'…':d.name}</span>`).join('')}</div>`;
+  cards.appendChild(card);
+});
+cards.addEventListener('mouseover',e=>{
+  const c=e.target.closest('.cs');if(!c)return;
+  const g=dotEls[c.dataset.id];if(g){g.classList.add('hot');
+    g.querySelector('circle').setAttribute('r',17);}
+});
+cards.addEventListener('mouseout',e=>{
+  const c=e.target.closest('.cs');if(!c)return;
+  const g=dotEls[c.dataset.id];if(g){g.classList.remove('hot');
+    g.querySelector('circle').setAttribute('r',13.5);}
+});
+</script>
+</body>
+</html>
